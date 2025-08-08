@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Carrera de Preguntas</title>
+  <style>
+    body { font-family: sans-serif; background: #f0f0f0; text-align: center; }
+    #track { position: relative; height: 300px; width: 90%; margin: auto; border: 3px solid green; background: #e0ffe0; }
+    .car { width: 50px; height: 30px; position: absolute; transition: left 0.3s ease; }
+    .player1 { top: 10px; }
+    .player2 { top: 50px; }
+    .player3 { top: 90px; }
+    .player4 { top: 130px; }
+    .player5 { top: 170px; }
+    .player6 { top: 210px; }
+    button { padding: 10px 20px; font-size: 18px; }
+  </style>
+</head>
+<body>
+  <h1>🏁 Carrera de Preguntas - Multijugador</h1>
+  <div id="track">
+    <img src="https://i.imgur.com/BJ1xJdS.png" class="car player1" id="car0">
+    <img src="https://i.imgur.com/qOeOaGY.png" class="car player2" id="car1">
+    <img src="https://i.imgur.com/BJ1xJdS.png" class="car player3" id="car2">
+    <img src="https://i.imgur.com/qOeOaGY.png" class="car player4" id="car3">
+    <img src="https://i.imgur.com/BJ1xJdS.png" class="car player5" id="car4">
+    <img src="https://i.imgur.com/qOeOaGY.png" class="car player6" id="car5">
+  </div>
+  <p id="turno">Esperando jugadores...</p>
+  <p id="pregunta"></p>
+  <div id="opciones"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script>
+    const socket = io();
+    let playerId = null;
+    let turno = 0;
+    let preguntas = [
+      { q: "¿Cuándo nació La Salle?", o: ["30/04/51", "01/01/51", "10/10/50"], a: "30/04/51" },
+      { q: "¿Padres de La Salle?", o: ["Luis y Nicolasa", "Pedro y María", "Juan y Ana"], a: "Luis y Nicolasa" },
+      { q: "Obra de La Salle", o: ["Trataditos", "La Biblia", "Poema"], a: "Trataditos" }
+    ];
+
+    socket.on("assignedPlayer", id => {
+      playerId = id;
+      document.getElementById("turno").textContent = `Eres el Jugador ${id + 1}`;
+      mostrarPregunta();
+    });
+
+    socket.on("roomFull", () => {
+      alert("La sala está llena. Intenta más tarde.");
+    });
+
+    socket.on("update", ({ scores, currentPlayerTurn }) => {
+      turno = currentPlayerTurn;
+      scores.forEach((s, i) => {
+        let car = document.getElementById("car" + i);
+        car.style.left = (s * 80) + "px";
+      });
+      document.getElementById("turno").textContent = `Turno del Jugador ${turno + 1}`;
+    });
+
+    function mostrarPregunta() {
+      const q = preguntas[Math.floor(Math.random() * preguntas.length)];
+      document.getElementById("pregunta").textContent = q.q;
+      const opciones = document.getElementById("opciones");
+      opciones.innerHTML = "";
+      q.o.forEach(op => {
+        const btn = document.createElement("button");
+        btn.textContent = op;
+        btn.onclick = () => {
+          if (playerId === turno) {
+            socket.emit("answer", op === q.a);
+          } else {
+            alert("¡No es tu turno!");
+          }
+        };
+        opciones.appendChild(btn);
+      });
+    }
+  </script>
+</body>
+</html>
